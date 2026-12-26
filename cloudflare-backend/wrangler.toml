@@ -1,0 +1,21 @@
+name = "tradicion-inventory-api"
+main = "src/index.js"
+compatibility_date = "2024-12-01"
+
+[vars]
+DIGEST_RECIPIENTS = "rodriguez2113@gmail.com,darienl140@gmail.com"
+EMAIL_FROM = "Tradicion Inventory <onboarding@resend.dev>"
+PORTAL_URL = "https://salsarichmond.github.io/05-InventorySGR/ai_studio_standalone_index.html"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tradicion-inventory-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[[r2_buckets]]
+binding = "IMAGES_BUCKET"
+bucket_name = "tradicion-inventory-pics"
+
+[triggers]
+# Runs once daily at 01:00 UTC (8:00 PM EST / 9:00 PM EDT)
+crons = ["0 1 * * *"]

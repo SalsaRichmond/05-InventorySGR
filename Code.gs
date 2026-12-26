@@ -111,6 +111,14 @@ function doGet(e) {
       .setMimeType(ContentService.MimeType.JSON);
   }
 
+  // If this is a REST API call to retrieve dropdown options
+  if (action === "getDropdownOptions") {
+    return ContentService.createTextOutput(JSON.stringify({
+      success: true,
+      dropdownOptions: getDropdownOptions()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+
   // If this is an admin switcher API request to load another performer's profile
   if (action === "getPerformerInventoryForAdmin") {
     try {
@@ -192,6 +200,29 @@ function doPost(e) {
     }
     if (postData.action === "uploadInventory") {
       const result = uploadInventory(postData.adminEmail, postData.items, postData.pin);
+      return ContentService.createTextOutput(JSON.stringify(result))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    if (postData.action === "editItem") {
+      const result = editItem(postData.adminEmail, postData.item || postData, postData.pin);
+      return ContentService.createTextOutput(JSON.stringify(result))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    if (postData.action === "deleteItem") {
+      const result = deleteItem(postData.adminEmail, postData.rowIndex, postData.expectedId || postData.id, postData.pin);
+      return ContentService.createTextOutput(JSON.stringify(result))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    if (postData.action === "saveDropdownOptions") {
+      const result = saveDropdownOptions(
+        postData.adminEmail,
+        postData.category,
+        postData.options,
+        postData.renameFrom,
+        postData.renameTo,
+        postData.updateExistingItems,
+        postData.pin
+      );
       return ContentService.createTextOutput(JSON.stringify(result))
         .setMimeType(ContentService.MimeType.JSON);
     }
@@ -1320,6 +1351,435 @@ function uploadInventory(adminEmail, items, pin) {
 }
 
 /**
+ * Default dropdown options shared with the web frontend.
+ */
+function getDefaultDropdownOptions() {
+  return {
+    types: ["General"],
+    locations: [
+      "Office",
+      "Plastic Shed Backyard",
+      "Shed Left Wall",
+      "Shed Right Wall",
+      "Shed Row 1 Floor",
+      "Shed Row 2",
+      "Shed Row 3",
+      "Storage Cabinet",
+      "Storage Cabinet Side",
+      "With Performer",
+      "Wood Shed Backyard"
+    ],
+    statuses: [
+      "Yes. I got it",
+      "I returned it",
+      "I never received it.",
+      "Lost / Misplaced",
+      "Loaned to another dancer",
+      "Damaged / Needs Repair",
+      "Unread / Unchecked",
+      "I got it, but with different number",
+      "I got it, but with a different number."
+    ],
+    sexes: ["All", "Boy", "Girl", "Man", "Woman"]
+  };
+}
+
+/**
+ * Loads saved dropdown options from ScriptProperties (falling back to defaults + existing sheet values).
+ */
+function getDropdownOptions() {
+  const defaults = getDefaultDropdownOptions();
+  let saved = null;
+  try {
+    const raw = PropertiesService.getScriptProperties().getProperty("DROPDOWN_OPTIONS");
+    if (raw) {
+      saved = JSON.parse(raw);
+    }
+  } catch (e) {
+    Logger.log("Failed parsing DROPDOWN_OPTIONS: " + e.toString());
+  }
+
+  const result = {
+    types: (saved && Array.isArray(saved.types) && saved.types.length > 0) ? saved.types : null,
+    locations: (saved && Array.isArray(saved.locations) && saved.locations.length > 0) ? saved.locations : null,
+    statuses: (saved && Array.isArray(saved.statuses) && saved.statuses.length > 0) ? saved.statuses : defaults.statuses.slice(),
+    sexes: (saved && Array.isArray(saved.sexes) && saved.sexes.length > 0) ? saved.sexes : defaults.sexes.slice()
+  };
+
+  // Derive missing lists from current sheet values
+  if (!result.types || !result.locations) {
+    try {
+      const ss = getInventorySpreadsheet();
+      const sheet = ss.getSheetByName("Inventory") || ss.getSheets()[0];
+      if (sheet && sheet.getLastRow() > 1) {
+        const values = sheet.getDataRange().getValues();
+        const lowerHeaders = values[0].map(h => h.toString().toLowerCase().trim());
+        let typeCol = lowerHeaders.indexOf("type");
+        if (typeCol === -1) typeCol = lowerHeaders.indexOf("types");
+        const locationCol = lowerHeaders.indexOf("inventory location") !== -1
+          ? lowerHeaders.indexOf("inventory location")
+          : lowerHeaders.indexOf("location");
+
+        if (!result.types) {
+          const typeSet = {};
+          defaults.types.forEach(t => typeSet[t] = true);
+          if (typeCol !== -1) {
+            for (let i = 1; i < values.length; i++) {
+              const v = values[i][typeCol] ? values[i][typeCol].toString().trim() : "";
+              if (v && v !== "-" && v !== "N/A") typeSet[v] = true;
+            }
+          }
+          result.types = Object.keys(typeSet).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+        }
+
+        if (!result.locations) {
+          const locSet = {};
+          defaults.locations.forEach(l => locSet[l] = true);
+          if (locationCol !== -1) {
+            for (let i = 1; i < values.length; i++) {
+              const v = values[i][locationCol] ? values[i][locationCol].toString().trim() : "";
+              if (v && v !== "-" && v !== "N/A") locSet[v] = true;
+            }
+          }
+          result.locations = Object.keys(locSet).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+        }
+      }
+    } catch (err) {
+      Logger.log("Failed deriving dropdown options from sheet: " + err.toString());
+    }
+  }
+
+  if (!result.types) result.types = defaults.types.slice();
+  if (!result.locations) result.locations = defaults.locations.slice();
+  return result;
+}
+
+/**
+ * Admin endpoint to save updated dropdown options for types, locations, statuses, or sexes,
+ * optionally propagating a renamed value across existing items in the Inventory sheet.
+ */
+function saveDropdownOptions(adminEmail, category, options, renameFrom, renameTo, updateExistingItems, pin) {
+  try {
+    if (!isAdmin(adminEmail, pin)) {
+      throw new Error("Unauthorized access. Admin privileges required.");
+    }
+    const validCategories = ["types", "locations", "statuses", "sexes"];
+    if (!category || validCategories.indexOf(category) === -1) {
+      throw new Error("Invalid dropdown category.");
+    }
+    if (!Array.isArray(options)) {
+      throw new Error("Options must be an array.");
+    }
+
+    const cleaned = [];
+    const seen = {};
+    for (let i = 0; i < options.length; i++) {
+      const val = (options[i] !== undefined && options[i] !== null ? options[i].toString().trim() : "");
+      if (val && !seen[val.toLowerCase()]) {
+        seen[val.toLowerCase()] = true;
+        cleaned.push(val);
+      }
+    }
+
+    const current = getDropdownOptions();
+    current[category] = cleaned;
+    PropertiesService.getScriptProperties().setProperty("DROPDOWN_OPTIONS", JSON.stringify(current));
+
+    let updatedItemsCount = 0;
+    const oldVal = renameFrom ? renameFrom.toString().trim() : "";
+    const newVal = renameTo ? renameTo.toString().trim() : "";
+    if (updateExistingItems && oldVal && newVal && oldVal !== newVal) {
+      const ss = getInventorySpreadsheet();
+      const sheet = ss.getSheetByName("Inventory") || ss.getSheets()[0];
+      if (sheet && sheet.getLastRow() > 1) {
+        const values = sheet.getDataRange().getValues();
+        const lowerHeaders = values[0].map(h => h.toString().toLowerCase().trim());
+        let colIdx = -1;
+        if (category === "types") {
+          colIdx = lowerHeaders.indexOf("type") !== -1 ? lowerHeaders.indexOf("type") : lowerHeaders.indexOf("types");
+        } else if (category === "locations") {
+          colIdx = lowerHeaders.indexOf("inventory location") !== -1 ? lowerHeaders.indexOf("inventory location") : lowerHeaders.indexOf("location");
+        } else if (category === "statuses") {
+          colIdx = getOrCreateStatusColumn(sheet, lowerHeaders);
+        } else if (category === "sexes") {
+          colIdx = lowerHeaders.indexOf("sex");
+        }
+        if (colIdx !== -1) {
+          for (let r = 1; r < values.length; r++) {
+            const cellVal = values[r][colIdx] !== undefined && values[r][colIdx] !== null ? values[r][colIdx].toString().trim() : "";
+            if (cellVal === oldVal) {
+              sheet.getRange(r + 1, colIdx + 1).setValue(newVal);
+              updatedItemsCount++;
+            }
+          }
+        }
+      }
+    }
+
+    return {
+      success: true,
+      dropdownOptions: current,
+      updatedItemsCount: updatedItemsCount
+    };
+  } catch (error) {
+    Logger.log("Error in saveDropdownOptions: " + error.toString());
+    return {
+      success: false,
+      error: error.message || error.toString()
+    };
+  }
+}
+
+/**
+ * Admin endpoint to edit all fields of an existing inventory item by rowIndex.
+ */
+function editItem(adminEmail, item, pin) {
+  try {
+    if (!isAdmin(adminEmail, pin)) {
+      throw new Error("Unauthorized access. Admin privileges required.");
+    }
+    if (!item || !item.rowIndex) {
+      throw new Error("Valid item rowIndex is required for editing.");
+    }
+
+    const ss = getInventorySpreadsheet();
+    const sheet = ss.getSheetByName("Inventory") || ss.getSheets()[0];
+    if (!sheet) {
+      throw new Error("Inventory database sheet not found.");
+    }
+
+    const headers = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getValues()[0];
+    const lowerHeaders = headers.map(h => h.toString().toLowerCase().trim());
+
+    const idCol = lowerHeaders.indexOf("id");
+    const descCol = lowerHeaders.indexOf("item description");
+    const assignedCol = lowerHeaders.indexOf("assigned");
+    let picsCol = lowerHeaders.indexOf("pics");
+    let picRenderCol = lowerHeaders.indexOf("pic");
+    if (picsCol === -1) {
+      picsCol = picRenderCol;
+      picRenderCol = -1;
+    }
+    if (picsCol === -1) picsCol = lowerHeaders.indexOf("picture");
+    if (picsCol === -1) picsCol = lowerHeaders.indexOf("image");
+    if (picsCol === -1) picsCol = lowerHeaders.indexOf("imagen");
+    if (picsCol === -1) picsCol = lowerHeaders.indexOf("photo");
+
+    const costCol = lowerHeaders.indexOf("replacement cost");
+    const statusCol = getOrCreateStatusColumn(sheet, lowerHeaders);
+    let typeCol = lowerHeaders.indexOf("type");
+    if (typeCol === -1) typeCol = lowerHeaders.indexOf("types");
+    const locationCol = lowerHeaders.indexOf("inventory location") !== -1
+      ? lowerHeaders.indexOf("inventory location")
+      : lowerHeaders.indexOf("location");
+    const sexCol = lowerHeaders.indexOf("sex");
+    const performerNotesCol = getOrCreatePerformerNotesColumn(sheet, lowerHeaders);
+
+    let targetRow = parseInt(item.rowIndex, 10);
+    if (isNaN(targetRow) || targetRow <= 1 || targetRow > sheet.getLastRow()) {
+      throw new Error("Invalid rowIndex: " + item.rowIndex);
+    }
+
+    // Shift Guard check using originalId if supplied
+    const expectedOriginalId = item.originalId ? item.originalId.toString().trim() : "";
+    if (expectedOriginalId && idCol !== -1) {
+      const actualId = sheet.getRange(targetRow, idCol + 1).getValue().toString().trim();
+      if (actualId !== expectedOriginalId) {
+        const allValues = sheet.getDataRange().getValues();
+        let resolved = -1;
+        for (let i = 1; i < allValues.length; i++) {
+          if (allValues[i][idCol].toString().trim() === expectedOriginalId) {
+            resolved = i + 1;
+            break;
+          }
+        }
+        if (resolved !== -1) {
+          targetRow = resolved;
+        }
+      }
+    }
+
+    const existingRow = sheet.getRange(targetRow, 1, 1, sheet.getLastColumn()).getValues()[0];
+    const prevAssigned = (assignedCol !== -1 && existingRow[assignedCol] !== undefined) ? existingRow[assignedCol].toString().trim().toLowerCase() : "";
+    const prevStatus = ((statusCol !== -1 && existingRow[statusCol] !== undefined) ? existingRow[statusCol].toString().trim() : "") || "-";
+    const prevNotes = (performerNotesCol !== -1 && existingRow[performerNotesCol] !== undefined) ? existingRow[performerNotesCol].toString().trim() : "";
+
+    let finalPicUrl = item.picUrl !== undefined ? item.picUrl.toString().trim() : (picsCol !== -1 && existingRow[picsCol] ? existingRow[picsCol].toString().trim() : "");
+    if (item.pictureData && item.pictureName) {
+      finalPicUrl = savePictureToDrive(item.pictureData, item.pictureName);
+    }
+
+    const finalId = item.id !== undefined ? item.id.toString().trim() : (idCol !== -1 ? existingRow[idCol].toString().trim() : "");
+    const finalDesc = item.description !== undefined ? item.description.toString().trim() : (descCol !== -1 ? existingRow[descCol].toString().trim() : "");
+    const finalAssigned = item.assigned !== undefined ? item.assigned.toString().trim().toLowerCase() : prevAssigned;
+    const finalCost = item.cost !== undefined ? item.cost.toString().trim() : (costCol !== -1 ? existingRow[costCol].toString().trim() : "");
+    const finalStatus = (item.status !== undefined ? item.status.toString().trim() : prevStatus) || "-";
+    const finalType = item.type !== undefined ? item.type.toString().trim() : (typeCol !== -1 ? existingRow[typeCol].toString().trim() : "General");
+    const finalLocation = item.location !== undefined ? item.location.toString().trim() : (locationCol !== -1 ? existingRow[locationCol].toString().trim() : "");
+    const finalSex = item.sex !== undefined ? item.sex.toString().trim() : (sexCol !== -1 ? existingRow[sexCol].toString().trim() : "");
+    const finalNotes = item.notes !== undefined ? item.notes.toString().trim() : prevNotes;
+
+    if (idCol !== -1 && item.id !== undefined) {
+      sheet.getRange(targetRow, idCol + 1).setValue(finalId);
+    }
+    if (descCol !== -1 && (item.description !== undefined || item.picUrl !== undefined || item.pictureData)) {
+      if (finalPicUrl && finalDesc) {
+        const safeDesc = finalDesc.replace(/"/g, '""');
+        sheet.getRange(targetRow, descCol + 1).setFormula(`=HYPERLINK("${finalPicUrl}", "${safeDesc}")`);
+      } else {
+        sheet.getRange(targetRow, descCol + 1).setValue(finalDesc);
+      }
+    }
+    if (picsCol !== -1 && (item.picUrl !== undefined || item.pictureData)) {
+      const urlRange = sheet.getRange(targetRow, picsCol + 1);
+      urlRange.setValue(finalPicUrl);
+      if (picRenderCol !== -1) {
+        if (finalPicUrl) {
+          sheet.getRange(targetRow, picRenderCol + 1).setFormula(`=IMAGE(${urlRange.getA1Notation()})`);
+        } else {
+          sheet.getRange(targetRow, picRenderCol + 1).setValue("");
+        }
+      }
+    }
+    if (assignedCol !== -1 && item.assigned !== undefined) {
+      sheet.getRange(targetRow, assignedCol + 1).setValue(finalAssigned);
+    }
+    if (costCol !== -1 && item.cost !== undefined) {
+      sheet.getRange(targetRow, costCol + 1).setValue(finalCost);
+    }
+    if (statusCol !== -1 && item.status !== undefined) {
+      sheet.getRange(targetRow, statusCol + 1).setValue(finalStatus);
+    }
+    if (typeCol !== -1 && item.type !== undefined) {
+      sheet.getRange(targetRow, typeCol + 1).setValue(finalType);
+    }
+    if (locationCol !== -1 && item.location !== undefined) {
+      sheet.getRange(targetRow, locationCol + 1).setValue(finalLocation);
+    }
+    if (sexCol !== -1 && item.sex !== undefined) {
+      sheet.getRange(targetRow, sexCol + 1).setValue(finalSex);
+    }
+    if (performerNotesCol !== -1 && item.notes !== undefined) {
+      sheet.getRange(targetRow, performerNotesCol + 1).setValue(finalNotes);
+    }
+
+    // Track changes for daily digest email
+    const actorEmailClean = (adminEmail || "").toString().trim().toLowerCase();
+    const actorNameClean = getPerformerNameFromProfile(actorEmailClean) || (actorEmailClean ? formatEmailToName(actorEmailClean) : "Administrator");
+
+    if (prevAssigned !== finalAssigned) {
+      logInventoryFieldChange({
+        itemId: finalId || "N/A",
+        description: finalDesc || "Unlabeled Costume/Prop",
+        field: "ASSIGN TO",
+        oldValue: formatAssigneeForDigest(prevAssigned),
+        newValue: formatAssigneeForDigest(finalAssigned),
+        actorEmail: actorEmailClean,
+        actorName: actorNameClean
+      });
+    }
+    if (prevStatus !== finalStatus) {
+      logInventoryFieldChange({
+        itemId: finalId || "N/A",
+        description: finalDesc || "Unlabeled Costume/Prop",
+        field: "Item Status",
+        oldValue: prevStatus,
+        newValue: finalStatus,
+        actorEmail: actorEmailClean,
+        actorName: actorNameClean
+      });
+    }
+    if (prevNotes !== finalNotes) {
+      logInventoryFieldChange({
+        itemId: finalId || "N/A",
+        description: finalDesc || "Unlabeled Costume/Prop",
+        field: "Performer Notes",
+        oldValue: prevNotes || "(empty)",
+        newValue: finalNotes || "(empty)",
+        actorEmail: actorEmailClean,
+        actorName: actorNameClean
+      });
+    }
+
+    return {
+      success: true,
+      item: {
+        rowIndex: targetRow,
+        id: finalId,
+        description: finalDesc,
+        picUrl: finalPicUrl,
+        cost: finalCost,
+        status: finalStatus,
+        notes: finalNotes,
+        assigned: finalAssigned,
+        type: finalType,
+        location: finalLocation,
+        sex: finalSex
+      }
+    };
+  } catch (error) {
+    Logger.log("Error in editItem: " + error.toString());
+    return {
+      success: false,
+      error: error.message || error.toString()
+    };
+  }
+}
+
+/**
+ * Admin endpoint to delete an inventory item row.
+ */
+function deleteItem(adminEmail, rowIndex, expectedId, pin) {
+  try {
+    if (!isAdmin(adminEmail, pin)) {
+      throw new Error("Unauthorized access. Admin privileges required.");
+    }
+    const ss = getInventorySpreadsheet();
+    const sheet = ss.getSheetByName("Inventory") || ss.getSheets()[0];
+    if (!sheet) {
+      throw new Error("Inventory database sheet not found.");
+    }
+
+    const headers = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getValues()[0];
+    const lowerHeaders = headers.map(h => h.toString().toLowerCase().trim());
+    const idCol = lowerHeaders.indexOf("id");
+
+    let targetRow = parseInt(rowIndex, 10);
+    if (isNaN(targetRow) || targetRow <= 1 || targetRow > sheet.getLastRow()) {
+      throw new Error("Invalid rowIndex: " + rowIndex);
+    }
+
+    const expId = expectedId ? expectedId.toString().trim() : "";
+    if (expId && idCol !== -1) {
+      const actualId = sheet.getRange(targetRow, idCol + 1).getValue().toString().trim();
+      if (actualId !== expId) {
+        const values = sheet.getDataRange().getValues();
+        let foundRow = -1;
+        for (let i = 1; i < values.length; i++) {
+          if (values[i][idCol].toString().trim() === expId) {
+            foundRow = i + 1;
+            break;
+          }
+        }
+        if (foundRow === -1) {
+          throw new Error("Item ID '" + expId + "' could not be located in the sheet.");
+        }
+        targetRow = foundRow;
+      }
+    }
+
+    sheet.deleteRow(targetRow);
+    return { success: true, deletedRowIndex: targetRow };
+  } catch (error) {
+    Logger.log("Error in deleteItem: " + error.toString());
+    return {
+      success: false,
+      error: error.message || error.toString()
+    };
+  }
+}
+
+/**
  * Saves a base64 encoded image to Google Drive and returns the webView/download link.
  */
 function savePictureToDrive(base64Data, fileName) {
@@ -1839,6 +2299,7 @@ function getInitialLoadData(email) {
     items: items,
     performersList: performersList,
     performerName: performerName,
+    dropdownOptions: getDropdownOptions(),
     errorMsg: errorMsg,
     webAppUrl: webAppUrl
   };

@@ -6,3 +6,8 @@ dry_run_output.html
 .DS_Store
 Thumbs.db
 *.log
+
+# Cloudflare Wrangler local state
+.wrangler/
+cloudflare-backend/.wrangler/
+node_modules/

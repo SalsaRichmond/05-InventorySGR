@@ -2068,6 +2068,115 @@
     [data-theme="light"] .sync-status.saving {
       color: #b45309;
     }
+
+    /* Admin Edit Item Button & Dropdown Manager Styles */
+    .btn-edit-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.22rem 0.6rem;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border-radius: 6px;
+      background: rgba(245, 197, 66, 0.14);
+      border: 1px solid rgba(245, 197, 66, 0.45);
+      color: var(--accent-gold);
+      cursor: pointer;
+      transition: var(--transition-base);
+      white-space: nowrap;
+      margin-left: auto;
+    }
+    .btn-edit-item:hover {
+      background: var(--accent-gold);
+      color: #0f172a;
+      transform: translateY(-1px);
+    }
+    [data-theme="light"] .btn-edit-item {
+      background: rgba(180, 83, 9, 0.1);
+      border-color: rgba(180, 83, 9, 0.45);
+      color: #92400e;
+    }
+    [data-theme="light"] .btn-edit-item:hover {
+      background: #b45309;
+      color: #ffffff;
+    }
+
+    .btn-quick-dropdown {
+      height: 34px;
+      min-width: 34px;
+      padding: 0 0.5rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      transition: var(--transition-base);
+      flex-shrink: 0;
+    }
+    .btn-quick-dropdown:hover {
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+    }
+    [data-theme="light"] .btn-quick-dropdown:hover {
+      border-color: #b45309;
+      color: #92400e;
+    }
+
+    .dropdown-option-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.65rem 0.9rem;
+      border-bottom: 1px solid var(--border-color);
+      transition: background 0.15s ease;
+    }
+    .dropdown-option-row:last-child {
+      border-bottom: none;
+    }
+    .dropdown-option-row:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+    [data-theme="light"] .dropdown-option-row:hover {
+      background: rgba(15, 23, 42, 0.035);
+    }
+    .dropdown-option-label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-main);
+      word-break: break-word;
+      flex: 1;
+    }
+    .dropdown-option-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-shrink: 0;
+    }
+    .btn-danger-outline {
+      background: transparent;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #ef4444;
+    }
+    .btn-danger-outline:hover {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
+    [data-theme="light"] .btn-danger-outline {
+      background: rgba(220, 38, 38, 0.08);
+      border-color: #dc2626;
+      color: #b91c1c;
+    }
+    [data-theme="light"] .btn-danger-outline:hover {
+      background: #dc2626;
+      color: #ffffff;
+    }
   </style>
 </head>
 <body>
@@ -2248,6 +2357,12 @@
             </svg>
             <span>Manage Performers</span>
           </button>
+          <button id="manageDropdownsBtn" class="btn btn-secondary" style="display: none; padding: 0.4rem 0.8rem; font-size: 0.85rem; height: 34px;">
+            <svg style="width: 14px; height: 14px; stroke: currentColor; fill: none; margin-right: 0.25rem;" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h10M4 18h16m-4-6l2 2 4-4"></path>
+            </svg>
+            <span>Manage Dropdowns</span>
+          </button>
           <input type="file" id="inventoryFileInput" accept=".csv" style="display: none;">
         </div>
         <div class="toolbar-right" style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
@@ -2304,51 +2419,61 @@
     </div>
   </div>
 
-      <!-- Admin Upload & Add Item Panel -->
-      <div id="adminUploadPanel" style="display: none; padding: 2.5rem; background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); margin-top: 1.5rem; box-shadow: var(--shadow-lg); width: 100%; max-width: 600px; margin-left: auto; margin-right: auto; box-sizing: border-box;">
+      <!-- Admin Upload / Add & Edit Item Panel -->
+      <div id="adminUploadPanel" style="display: none; padding: 2rem 2.5rem; background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); margin-top: 1.5rem; box-shadow: var(--shadow-lg); width: 100%; max-width: 640px; margin-left: auto; margin-right: auto; box-sizing: border-box;">
         
+        <!-- Panel Title Header -->
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.9rem;">
+          <div>
+            <h3 id="itemFormTitle" style="margin: 0; font-size: 1.25rem; color: var(--text-main);">Add New Item</h3>
+            <p id="itemFormSubtitle" style="margin: 0.2rem 0 0 0; font-size: 0.82rem; color: var(--text-muted);">Create or edit costume/prop details and save directly to the database.</p>
+          </div>
+          <button id="formCloseXBtn" type="button" class="performer-modal-close" aria-label="Close form" onclick="closeItemForm()">&times;</button>
+        </div>
+
         <!-- Upload Pic trigger row -->
-        <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1.25rem; width: 100%;">
-          <button id="formUploadPicBtn" class="btn btn-gold" style="padding: 0.4rem 1.25rem; font-size: 0.85rem; height: 34px; font-weight: 700; border-radius: var(--radius-md);">
+        <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1.25rem; width: 100%; flex-wrap: wrap;">
+          <button id="formUploadPicBtn" type="button" class="btn btn-gold" style="padding: 0.4rem 1.25rem; font-size: 0.85rem; height: 34px; font-weight: 700; border-radius: var(--radius-md);">
             <svg style="width: 14px; height: 14px; stroke: currentColor; fill: none; margin-right: 0.25rem; vertical-align: middle; display: inline-block;" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
             </svg>
             <span style="vertical-align: middle;">Upload Pic</span>
           </button>
           <input type="file" id="formInputPicture" accept="image/*" style="display: none;">
-          <div id="formPicturePreviewContainer" style="width: 44px; height: 44px; border-radius: var(--radius-sm); border: 1px dashed var(--border-color); display: flex; align-items: center; justify-content: center; overflow: hidden; background-color: var(--bg-input);">
+          <div id="formPicturePreviewContainer" style="width: 48px; height: 48px; border-radius: var(--radius-sm); border: 1px dashed var(--border-color); display: flex; align-items: center; justify-content: center; overflow: hidden; background-color: var(--bg-input); flex-shrink: 0;">
             <span style="font-size: 0.6rem; color: var(--text-muted);">No Pic</span>
           </div>
+          <input type="text" id="formInputPicUrl" class="form-input" placeholder="Or paste image URL..." style="flex: 1 1 200px; height: 34px; font-size: 0.82rem; border-radius: var(--radius-sm);">
         </div>
 
-        <div style="display: flex; flex-direction: column; gap: 1rem; width: 100%;">
+        <div style="display: flex; flex-direction: column; gap: 0.9rem; width: 100%;">
           <!-- ID row -->
-          <div class="form-row">
+          <div class="form-row" style="max-width: 100%;">
             <span class="form-pill-label pill-id" id="lblFormId">ID:</span>
             <input type="text" id="formInputId" class="form-input" placeholder="e.g. 15" style="flex-grow: 1; height: 34px; border-radius: var(--radius-sm);">
           </div>
 
           <!-- Description row -->
-          <div class="form-row">
+          <div class="form-row" style="max-width: 100%;">
             <span class="form-pill-label pill-desc" id="lblFormDesc">Description</span>
             <input type="text" id="formInputDesc" class="form-input" placeholder="Enter costume/prop description..." style="flex-grow: 1; height: 34px; border-radius: var(--radius-sm);" required>
           </div>
 
           <!-- Assigned select dropdown -->
-          <div class="form-row">
+          <div class="form-row" style="max-width: 100%;">
             <span class="form-pill-label pill-assigned" id="lblFormAssigned">Assigned:</span>
             <div class="view-select-container" style="flex-grow: 1;">
-              <select id="formInputAssigned" class="view-select" style="width: 100%; height: 34px; padding: 0 0.5rem; border-radius: var(--radius-sm);">
+              <select id="formInputAssigned" class="view-select" style="width: 100%; height: 34px; padding: 0 2rem 0 0.5rem; border-radius: var(--radius-sm);">
                 <!-- Dynamically populated in JS -->
               </select>
             </div>
           </div>
 
           <!-- Location row -->
-          <div class="form-row">
+          <div class="form-row" style="max-width: 100%;">
             <span class="form-pill-label pill-location" id="lblFormLocation">Location:</span>
             <div class="view-select-container" style="flex-grow: 1;">
-              <select id="formInputLocation" class="view-select" style="width: 100%; height: 34px; padding: 0 0.5rem; border-radius: var(--radius-sm);">
+              <select id="formInputLocation" class="view-select" style="width: 100%; height: 34px; padding: 0 2rem 0 0.5rem; border-radius: var(--radius-sm);">
                 <option value="">— (Unassigned)</option>
                 <option value="Office">Office</option>
                 <option value="Plastic Shed Backyard">Plastic Shed Backyard</option>
@@ -2363,26 +2488,28 @@
                 <option value="Wood Shed Backyard">Wood Shed Backyard</option>
               </select>
             </div>
+            <button type="button" class="btn-quick-dropdown" title="Add or edit Location options" onclick="openManageDropdownsModal('locations')">&#x2699;</button>
           </div>
 
           <!-- Type select dropdown -->
-          <div class="form-row">
+          <div class="form-row" style="max-width: 100%;">
             <span class="form-pill-label pill-type" id="lblFormType">Type:</span>
             <div class="view-select-container" style="flex-grow: 1;">
-              <select id="formInputType" class="view-select" style="width: 100%; height: 34px; padding: 0 0.5rem; border-radius: var(--radius-sm);">
+              <select id="formInputType" class="view-select" style="width: 100%; height: 34px; padding: 0 2rem 0 0.5rem; border-radius: var(--radius-sm);">
                 <!-- Dynamically populated in JS -->
               </select>
             </div>
+            <button type="button" class="btn-quick-dropdown" title="Add or edit Type options" onclick="openManageDropdownsModal('types')">&#x2699;</button>
           </div>
 
           <!-- Divider -->
-          <div style="height: 1px; background-color: var(--border-color); margin: 0.5rem 0; width: 100%; max-width: 500px;"></div>
+          <div style="height: 1px; background-color: var(--border-color); margin: 0.35rem 0; width: 100%;"></div>
 
           <!-- Item Status dropdown -->
-          <div class="form-row">
+          <div class="form-row" style="max-width: 100%;">
             <span class="form-pill-label pill-status" id="lblFormStatus">STATUS:</span>
             <div class="view-select-container" style="flex-grow: 1;">
-              <select id="formInputStatus" class="view-select" style="width: 100%; height: 34px; padding: 0 0.5rem; border-radius: var(--radius-sm);">
+              <select id="formInputStatus" class="view-select" style="width: 100%; height: 34px; padding: 0 2rem 0 0.5rem; border-radius: var(--radius-sm);">
                 <option value="-">— (Not Set)</option>
                 <option value="Yes. I got it">Yes. I got it</option>
                 <option value="I returned it">I returned it</option>
@@ -2394,13 +2521,14 @@
                 <option value="Yes, I have the item with a different number. (See Performer Notes)">Yes, I have the item with a different number. (See Performer Notes)</option>
               </select>
             </div>
+            <button type="button" class="btn-quick-dropdown" title="Add or edit Status options" onclick="openManageDropdownsModal('statuses')">&#x2699;</button>
           </div>
 
           <!-- Sex dropdown -->
-          <div class="form-row">
+          <div class="form-row" style="max-width: 100%;">
             <span class="form-pill-label pill-sex" id="lblFormSex">Sex</span>
             <div class="view-select-container" style="flex-grow: 1;">
-              <select id="formInputSex" class="view-select" style="width: 100%; height: 34px; padding: 0 0.5rem; border-radius: var(--radius-sm);">
+              <select id="formInputSex" class="view-select" style="width: 100%; height: 34px; padding: 0 2rem 0 0.5rem; border-radius: var(--radius-sm);">
                 <option value="">— (Not Set)</option>
                 <option value="All">All</option>
                 <option value="Boy">Boy</option>
@@ -2409,26 +2537,32 @@
                 <option value="Woman">Woman</option>
               </select>
             </div>
+            <button type="button" class="btn-quick-dropdown" title="Add or edit Sex options" onclick="openManageDropdownsModal('sexes')">&#x2699;</button>
           </div>
 
           <!-- Cost row -->
-          <div class="form-row">
+          <div class="form-row" style="max-width: 100%;">
             <span class="form-pill-label pill-cost" id="lblFormCost">Cost:</span>
             <input type="text" id="formInputCost" class="form-input" placeholder="e.g. 75" style="flex-grow: 1; height: 34px; border-radius: var(--radius-sm);">
           </div>
 
           <!-- Performer Notes textarea -->
-          <div style="display: flex; flex-direction: column; gap: 0.35rem; width: 100%; max-width: 500px; margin-top: 0.5rem;">
+          <div style="display: flex; flex-direction: column; gap: 0.35rem; width: 100%; margin-top: 0.25rem;">
             <label id="lblFormNotes" style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px;">PERFORMER NOTES:</label>
             <textarea id="formInputNotes" class="form-input" style="height: 75px; resize: none; padding: 0.5rem; border-radius: var(--radius-sm);" placeholder="Write observations or annotations here..."></textarea>
           </div>
 
           <!-- Form Buttons row -->
-          <div style="display: flex; gap: 1rem; width: 100%; max-width: 500px; margin-top: 1.5rem; border-top: 1px solid var(--border-color); padding-top: 1.25rem; justify-content: center;">
-            <button id="formCancelBtn" class="btn btn-secondary" style="height: 38px; padding: 0 2rem; border-radius: var(--radius-md);">Cancel</button>
-            <button id="formSaveBtn" class="btn btn-gold" style="height: 38px; padding: 0 2rem; border-radius: var(--radius-md);">
-              <span>Save Item</span>
+          <div style="display: flex; gap: 0.75rem; width: 100%; margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 1.25rem; justify-content: space-between; flex-wrap: wrap;">
+            <button id="formDeleteBtn" type="button" class="btn btn-danger-outline" style="display: none; height: 38px; padding: 0 1.25rem; border-radius: var(--radius-md);" onclick="deleteCurrentEditingItem()">
+              <span>Delete Item</span>
             </button>
+            <div style="display: flex; gap: 0.75rem; margin-left: auto;">
+              <button id="formCancelBtn" type="button" class="btn btn-secondary" style="height: 38px; padding: 0 1.75rem; border-radius: var(--radius-md);">Cancel</button>
+              <button id="formSaveBtn" type="button" class="btn btn-gold" style="height: 38px; padding: 0 1.75rem; border-radius: var(--radius-md);">
+                <span>Save Item</span>
+              </button>
+            </div>
           </div>
 
         </div>
@@ -2526,6 +2660,45 @@
     </div>
   </div>
 
+  <!-- Manage Dropdown Options Modal (Admin Only) -->
+  <div id="manageDropdownsModal" class="performer-modal-overlay" style="display: none;">
+    <div class="performer-modal-card" style="max-width: 720px;">
+      <div class="performer-modal-header">
+        <div>
+          <h3 id="manageDropdownsTitle" class="performer-modal-title">Manage Dropdown Options</h3>
+          <p id="manageDropdownsSub" class="performer-modal-subtitle">Add, rename, or remove options used in Types, Locations, Statuses, and Sex dropdowns.</p>
+        </div>
+        <button id="closeManageDropdownsBtn" class="performer-modal-close" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="performer-modal-body">
+        <!-- Category Tabs -->
+        <div class="roster-filter-tabs" style="width: 100%; justify-content: space-between; padding: 4px; gap: 4px;">
+          <button type="button" class="roster-tab-btn dropdown-cat-tab active" data-category="types" style="flex: 1; padding: 0.45rem 0.6rem; font-size: 0.82rem;">Types</button>
+          <button type="button" class="roster-tab-btn dropdown-cat-tab" data-category="locations" style="flex: 1; padding: 0.45rem 0.6rem; font-size: 0.82rem;">Locations</button>
+          <button type="button" class="roster-tab-btn dropdown-cat-tab" data-category="statuses" style="flex: 1; padding: 0.45rem 0.6rem; font-size: 0.82rem;">Item Statuses</button>
+          <button type="button" class="roster-tab-btn dropdown-cat-tab" data-category="sexes" style="flex: 1; padding: 0.45rem 0.6rem; font-size: 0.82rem;">Sex / Fit</button>
+        </div>
+
+        <!-- Add New Option Form -->
+        <form id="addDropdownOptionForm" onsubmit="event.preventDefault(); addDropdownOption();" class="performer-form-box" style="display: flex; gap: 0.65rem; align-items: center; flex-wrap: wrap;">
+          <input type="text" id="newDropdownOptionInput" class="form-input" style="flex: 1 1 260px; height: 36px; border-radius: var(--radius-sm);" placeholder="Enter new dropdown option..." required>
+          <button type="submit" id="btnAddDropdownOption" class="btn btn-gold" style="height: 36px; padding: 0 1.15rem; font-size: 0.84rem;">
+            <span>+ Add Option</span>
+          </button>
+        </form>
+
+        <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--text-muted); cursor: pointer; user-select: none;">
+          <input type="checkbox" id="propagateDropdownRenameCheck" checked style="accent-color: var(--accent-gold); width: 15px; height: 15px;">
+          <span id="lblPropagateRename">When renaming an option, also update matching existing inventory items</span>
+        </label>
+
+        <div id="dropdownOptionsListContainer" class="roster-list-container">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Greeting Dropdown Menu & Overlay -->
   <div id="drawerOverlay" class="drawer-overlay"></div>
   <div id="sideDrawer" class="side-drawer">
@@ -2568,6 +2741,12 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
         </svg>
         <span>Manage Performers</span>
+      </button>
+      <button id="drawerManageDropdownsBtn" class="btn btn-secondary" style="display: none; width: 100%; justify-content: flex-start; padding: 0.5rem 0.8rem; font-size: 0.9rem;" title="Manage Dropdowns">
+        <svg style="width:16px;height:16px; margin-right: 0.5rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h10M4 18h16m-4-6l2 2 4-4"></path>
+        </svg>
+        <span>Manage Dropdowns</span>
       </button>
       <button id="logoutBtn" class="btn btn-secondary" style="display: none; width: 100%; margin-top: 0.25rem; justify-content: center;" title="Log Out" aria-label="Log Out">
         <svg style="width:16px;height:16px; margin-right: 0.4rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -2738,7 +2917,18 @@
         toastPerformerExcluded: "Performer excluded from active duty.",
         toastPerformerIncluded: "Performer re-included in active roster.",
         toastFillRequired: "Please enter both full name and a valid email.",
-        confirmExcludeMsg: "Are you sure you want to exclude this performer from active duty and assignments?"
+        confirmExcludeMsg: "Are you sure you want to exclude this performer from active duty and assignments?",
+        editItemBtn: "Edit",
+        addItemFormTitle: "Add New Item",
+        editItemFormTitle: "Edit Item",
+        btnSaveChanges: "Save Changes",
+        btnDeleteItem: "Delete Item",
+        confirmDeleteItem: "Are you sure you want to permanently delete this inventory item?",
+        toastItemDeleted: "Item deleted successfully!",
+        manageDropdownsBtn: "Manage Dropdowns",
+        manageDropdownsTitle: "Manage Dropdown Options",
+        manageDropdownsSub: "Add, rename, or remove options used in Types, Locations, Statuses, and Sex dropdowns.",
+        toastDropdownSaved: "Dropdown options updated successfully!"
       },
       es: {
         loadingTitle: "Cargando Portal de Bailarines...",
@@ -2872,7 +3062,18 @@
         toastPerformerExcluded: "Bailarín excluido del elenco activo.",
         toastPerformerIncluded: "Bailarín reactivado en el elenco.",
         toastFillRequired: "Por favor complete el nombre y un correo válido.",
-        confirmExcludeMsg: "¿Está seguro de que desea excluir a este bailarín del elenco activo?"
+        confirmExcludeMsg: "¿Está seguro de que desea excluir a este bailarín del elenco activo?",
+        editItemBtn: "Editar",
+        addItemFormTitle: "Agregar Nuevo Artículo",
+        editItemFormTitle: "Editar Artículo",
+        btnSaveChanges: "Guardar Cambios",
+        btnDeleteItem: "Eliminar Artículo",
+        confirmDeleteItem: "¿Está seguro de que desea eliminar permanentemente este artículo del inventario?",
+        toastItemDeleted: "¡Artículo eliminado con éxito!",
+        manageDropdownsBtn: "Gestionar Listas",
+        manageDropdownsTitle: "Gestionar Listas Desplegables",
+        manageDropdownsSub: "Agregue, renombre o elimine opciones para Tipos, Ubicaciones, Estados y Sexo.",
+        toastDropdownSaved: "¡Opciones actualizadas con éxito!"
       }
     };
 
@@ -2957,6 +3158,19 @@
       if (elements.drawerManagePerformersBtn && elements.drawerManagePerformersBtn.querySelector('span')) {
         elements.drawerManagePerformersBtn.querySelector('span').textContent = dict.managePerformersBtn;
       }
+      if (elements.manageDropdownsBtn && elements.manageDropdownsBtn.querySelector('span')) {
+        elements.manageDropdownsBtn.querySelector('span').textContent = dict.manageDropdownsBtn;
+      }
+      if (elements.drawerManageDropdownsBtn && elements.drawerManageDropdownsBtn.querySelector('span')) {
+        elements.drawerManageDropdownsBtn.querySelector('span').textContent = dict.manageDropdownsBtn;
+      }
+      const manageDropdownsTitle = document.getElementById('manageDropdownsTitle');
+      if (manageDropdownsTitle) manageDropdownsTitle.textContent = dict.manageDropdownsTitle;
+      const manageDropdownsSub = document.getElementById('manageDropdownsSub');
+      if (manageDropdownsSub) manageDropdownsSub.textContent = dict.manageDropdownsSub;
+      if (elements.manageDropdownsModal && elements.manageDropdownsModal.style.display !== 'none') {
+        renderDropdownManagerList();
+      }
       const managePerformersTitle = document.getElementById('managePerformersTitle');
       if (managePerformersTitle) managePerformersTitle.textContent = dict.managePerformersTitle;
       const managePerformersSub = document.getElementById('managePerformersSub');
@@ -3007,7 +3221,11 @@
       }
       const formSaveBtn = document.getElementById('formSaveBtn');
       if (formSaveBtn && formSaveBtn.querySelector('span')) {
-        formSaveBtn.querySelector('span').textContent = dict.btnSaveItem;
+        formSaveBtn.querySelector('span').textContent = state.editingItemRowIndex !== null ? dict.btnSaveChanges : dict.btnSaveItem;
+      }
+      const formDeleteBtn = document.getElementById('formDeleteBtn');
+      if (formDeleteBtn && formDeleteBtn.querySelector('span')) {
+        formDeleteBtn.querySelector('span').textContent = dict.btnDeleteItem;
       }
       const formCancelBtn = document.getElementById('formCancelBtn');
       if (formCancelBtn) {
@@ -3016,16 +3234,21 @@
 
       const formInputStatus = document.getElementById('formInputStatus');
       if (formInputStatus) {
-        const opts = formInputStatus.options;
-        opts[0].textContent = dict.statusNotSet;
-        opts[1].textContent = dict.statusYes;
-        opts[2].textContent = dict.statusReturned;
-        opts[3].textContent = dict.statusNever;
-        opts[4].textContent = dict.statusLost;
-        opts[5].textContent = dict.statusLoaned;
-        opts[6].textContent = dict.statusDamaged;
-        opts[7].textContent = dict.statusUnread;
-        opts[8].textContent = dict.statusDifferentNumberNew;
+        const statusLabelMap = {
+          "-": dict.statusNotSet,
+          "Yes. I got it": dict.statusYes,
+          "I returned it": dict.statusReturned,
+          "I never received it.": dict.statusNever,
+          "Lost / Misplaced": dict.statusLost,
+          "Loaned to another dancer": dict.statusLoaned,
+          "Damaged / Needs Repair": dict.statusDamaged,
+          "Unread / Unchecked": dict.statusUnread,
+          "I got it, but with different number": dict.statusDifferentNumberNew,
+          "I got it, but with a different number.": dict.statusDifferentNumber
+        };
+        Array.from(formInputStatus.options).forEach(opt => {
+          if (statusLabelMap[opt.value]) opt.textContent = statusLabelMap[opt.value];
+        });
       }
 
       const labelFilter = document.querySelector('.dashboard-toolbar .toolbar-left span');
@@ -3363,6 +3586,28 @@
               excluded: shouldExclude
             });
           }, 500);
+        } else if (action === "editItem") {
+          setTimeout(() => {
+            const it = payload.item || payload;
+            const idx = (state.items || []).findIndex(x => parseInt(x.rowIndex, 10) === parseInt(it.rowIndex, 10));
+            if (idx !== -1) {
+              state.items[idx] = { ...state.items[idx], ...it, picUrl: it.pictureData || it.picUrl || state.items[idx].picUrl };
+              successCallback({ success: true, item: state.items[idx] });
+            } else {
+              successCallback({ success: false, error: "Item not found" });
+            }
+          }, 400);
+        } else if (action === "deleteItem") {
+          setTimeout(() => {
+            state.items = (state.items || []).filter(x => parseInt(x.rowIndex, 10) !== parseInt(payload.rowIndex, 10));
+            successCallback({ success: true, deletedRowIndex: payload.rowIndex });
+          }, 400);
+        } else if (action === "saveDropdownOptions") {
+          setTimeout(() => {
+            const opts = { ...getEffectiveDropdownOptions(), [payload.category]: payload.options };
+            state.dropdownOptions = opts;
+            successCallback({ success: true, dropdownOptions: opts, updatedItemsCount: 0 });
+          }, 300);
         } else {
           setTimeout(() => {
             successCallback({ success: true });
@@ -3421,6 +3666,34 @@
     let uploadItemsPayload = [];
     let activeTab = "manual";
 
+    const DEFAULT_DROPDOWN_OPTIONS = {
+      types: ["General"],
+      locations: [
+        "Office",
+        "Plastic Shed Backyard",
+        "Shed Left Wall",
+        "Shed Right Wall",
+        "Shed Row 1 Floor",
+        "Shed Row 2",
+        "Shed Row 3",
+        "Storage Cabinet",
+        "Storage Cabinet Side",
+        "With Performer",
+        "Wood Shed Backyard"
+      ],
+      statuses: [
+        "Yes. I got it",
+        "I returned it",
+        "I never received it.",
+        "I lost it and need to replace it",
+        "I loaned it to another performer (See Notes)",
+        "I damaged it and need to replace it",
+        "I cannot read the label ID.",
+        "Yes, I have the item with a different number. (See Performer Notes)"
+      ],
+      sexes: ["All", "Boy", "Girl", "Man", "Woman"]
+    };
+
     // App state
     let state = {
       email: INITIAL_EMAIL,
@@ -3438,7 +3711,11 @@
       batchMode: false,
       selectedItemRows: new Set(),
       rosterFilter: 'all',
-      rosterSearch: ''
+      rosterSearch: '',
+      editingItemRowIndex: null,
+      dropdownOptions: null,
+      dropdownCategory: 'types',
+      editingDropdownIdx: -1
     };
 
     // Load saved language settings
@@ -3523,7 +3800,14 @@
       rosterListContainer: document.getElementById('rosterListContainer'),
       rosterStatTotal: document.getElementById('rosterStatTotal'),
       rosterStatActive: document.getElementById('rosterStatActive'),
-      rosterStatExcluded: document.getElementById('rosterStatExcluded')
+      rosterStatExcluded: document.getElementById('rosterStatExcluded'),
+      manageDropdownsBtn: document.getElementById('manageDropdownsBtn'),
+      drawerManageDropdownsBtn: document.getElementById('drawerManageDropdownsBtn'),
+      manageDropdownsModal: document.getElementById('manageDropdownsModal'),
+      closeManageDropdownsBtn: document.getElementById('closeManageDropdownsBtn'),
+      newDropdownOptionInput: document.getElementById('newDropdownOptionInput'),
+      propagateDropdownRenameCheck: document.getElementById('propagateDropdownRenameCheck'),
+      dropdownOptionsListContainer: document.getElementById('dropdownOptionsListContainer')
     };
 
     // Initialize application
@@ -5175,6 +5459,9 @@
         state.performers = [];
         state.name = (matchedPerf && matchedPerf.name) ? matchedPerf.name : (response.performerName && response.performerName !== 'Director' ? response.performerName : formatEmailToName(cleanInitEmail));
       }
+      if (response.dropdownOptions) {
+        state.dropdownOptions = response.dropdownOptions;
+      }
       state.selectedPerformer = "all";
       state.statusFilter = "all";
       
@@ -5327,6 +5614,10 @@
       if (elements.managePerformersBtn) elements.managePerformersBtn.style.display = 'none';
       if (elements.drawerManagePerformersBtn) elements.drawerManagePerformersBtn.style.display = 'none';
       if (elements.managePerformersModal) elements.managePerformersModal.style.display = 'none';
+      if (elements.manageDropdownsBtn) elements.manageDropdownsBtn.style.display = 'none';
+      if (elements.drawerManageDropdownsBtn) elements.drawerManageDropdownsBtn.style.display = 'none';
+      if (elements.manageDropdownsModal) elements.manageDropdownsModal.style.display = 'none';
+      state.editingItemRowIndex = null;
       
       // Clear search input if present
       if (elements.searchInput) {
@@ -5509,7 +5800,12 @@
       }
       if (elements.uploadInventoryBtn) {
         elements.uploadInventoryBtn.addEventListener('click', () => {
-          toggleUploadForm();
+          const panel = document.getElementById('adminUploadPanel');
+          if (panel && panel.style.display === 'block' && state.editingItemRowIndex === null) {
+            closeItemForm();
+          } else {
+            openAddItemForm();
+          }
         });
       }
       if (elements.batchAssignBtn) {
@@ -5653,6 +5949,39 @@
         });
       });
 
+      // Manage Dropdowns event listeners
+      if (elements.manageDropdownsBtn) {
+        elements.manageDropdownsBtn.addEventListener('click', () => openManageDropdownsModal('types'));
+      }
+      if (elements.drawerManageDropdownsBtn) {
+        elements.drawerManageDropdownsBtn.addEventListener('click', () => {
+          if (elements.sideDrawer) elements.sideDrawer.classList.remove('active');
+          if (elements.drawerOverlay) elements.drawerOverlay.classList.remove('active');
+          const trigger = document.getElementById('greetingDropdownTrigger');
+          if (trigger) trigger.classList.remove('open');
+          openManageDropdownsModal('types');
+        });
+      }
+      if (elements.closeManageDropdownsBtn) {
+        elements.closeManageDropdownsBtn.addEventListener('click', closeManageDropdownsModal);
+      }
+      if (elements.manageDropdownsModal) {
+        elements.manageDropdownsModal.addEventListener('click', (e) => {
+          if (e.target === elements.manageDropdownsModal) {
+            closeManageDropdownsModal();
+          }
+        });
+      }
+      document.querySelectorAll('.dropdown-cat-tab').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const cat = e.currentTarget.getAttribute('data-category') || 'types';
+          state.dropdownCategory = cat;
+          state.editingDropdownIdx = -1;
+          document.querySelectorAll('.dropdown-cat-tab').forEach(b => b.classList.toggle('active', b === e.currentTarget));
+          renderDropdownManagerList();
+        });
+      });
+
       // Close modals on escape key
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
@@ -5661,6 +5990,9 @@
           }
           if (elements.managePerformersModal && elements.managePerformersModal.style.display !== 'none') {
             closeManagePerformersModal();
+          }
+          if (elements.manageDropdownsModal && elements.manageDropdownsModal.style.display !== 'none') {
+            closeManageDropdownsModal();
           }
         }
       });
@@ -5743,6 +6075,9 @@
               const cleanUserEmail = (state.email || '').trim().toLowerCase();
               state.items = allLoadedItems.filter(it => it && (it.assigned !== undefined ? it.assigned.trim().toLowerCase() === cleanUserEmail : true));
               state.performers = [];
+            }
+            if (initData && initData.dropdownOptions) {
+              state.dropdownOptions = initData.dropdownOptions;
             }
             state.selectedPerformer = "all";
             
@@ -5847,6 +6182,8 @@
         if (elements.batchAssignBtn) elements.batchAssignBtn.style.display = 'inline-flex';
         if (elements.managePerformersBtn) elements.managePerformersBtn.style.display = 'inline-flex';
         if (elements.drawerManagePerformersBtn) elements.drawerManagePerformersBtn.style.display = 'inline-flex';
+        if (elements.manageDropdownsBtn) elements.manageDropdownsBtn.style.display = 'inline-flex';
+        if (elements.drawerManageDropdownsBtn) elements.drawerManageDropdownsBtn.style.display = 'inline-flex';
         if (elements.performerSelect.options.length === 0) {
           populatePerformerSelect();
         }
@@ -5858,8 +6195,11 @@
         if (elements.batchAssignBtn) elements.batchAssignBtn.style.display = 'none';
         if (elements.managePerformersBtn) elements.managePerformersBtn.style.display = 'none';
         if (elements.drawerManagePerformersBtn) elements.drawerManagePerformersBtn.style.display = 'none';
+        if (elements.manageDropdownsBtn) elements.manageDropdownsBtn.style.display = 'none';
+        if (elements.drawerManageDropdownsBtn) elements.drawerManageDropdownsBtn.style.display = 'none';
         if (elements.batchActionBar) elements.batchActionBar.style.display = 'none';
         if (elements.managePerformersModal) elements.managePerformersModal.style.display = 'none';
+        if (elements.manageDropdownsModal) elements.manageDropdownsModal.style.display = 'none';
       }
 
       elements.logoutBtn.style.display = 'inline-flex';
@@ -5900,6 +6240,12 @@
           if (trimmed && trimmed !== "-") types.add(trimmed);
         }
       });
+      if (state.isAdmin && state.dropdownOptions && Array.isArray(state.dropdownOptions.types)) {
+        state.dropdownOptions.types.forEach(t => {
+          const trimmed = (t || "").trim();
+          if (trimmed && trimmed !== "-") types.add(trimmed);
+        });
+      }
       
       const sortedTypes = Array.from(types).sort((a, b) => a.localeCompare(b));
       sortedTypes.forEach(type => {
@@ -6290,7 +6636,201 @@
       elements.confirmUploadBtn.onclick = commitInventoryUpload;
     }
 
-    function toggleUploadForm() {
+    function getEffectiveDropdownOptions() {
+      const saved = state.dropdownOptions || {};
+      const allItems = Array.isArray(state.items) ? state.items : [];
+
+      const buildList = (key, itemField) => {
+        if (Array.isArray(saved[key]) && saved[key].length > 0) {
+          return [...saved[key]];
+        }
+        const set = new Set([...(DEFAULT_DROPDOWN_OPTIONS[key] || [])]);
+        if (itemField) {
+          allItems.forEach(it => {
+            const v = (it && it[itemField] ? String(it[itemField]).trim() : "");
+            if (v && v !== "-" && v !== "N/A") set.add(v);
+          });
+        }
+        const arr = Array.from(set);
+        if (key !== "statuses") {
+          arr.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+        }
+        return arr;
+      };
+
+      return {
+        types: buildList("types", "type"),
+        locations: buildList("locations", "location"),
+        statuses: buildList("statuses", null),
+        sexes: buildList("sexes", "sex")
+      };
+    }
+
+    function openManageDropdownsModal(category = 'types') {
+      if (!state.isAdmin || !elements.manageDropdownsModal) return;
+      state.dropdownCategory = category || 'types';
+      state.editingDropdownIdx = -1;
+      document.querySelectorAll('.dropdown-cat-tab').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-category') === state.dropdownCategory);
+      });
+      elements.manageDropdownsModal.style.display = 'flex';
+      renderDropdownManagerList();
+      if (elements.newDropdownOptionInput) {
+        elements.newDropdownOptionInput.value = '';
+        elements.newDropdownOptionInput.focus();
+      }
+    }
+
+    function closeManageDropdownsModal() {
+      if (!elements.manageDropdownsModal) return;
+      elements.manageDropdownsModal.style.display = 'none';
+      state.editingDropdownIdx = -1;
+    }
+
+    function escapeAttrVal(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderDropdownManagerList() {
+      if (!elements.dropdownOptionsListContainer) return;
+      const optsObj = getEffectiveDropdownOptions();
+      const list = optsObj[state.dropdownCategory] || [];
+      const isEs = state.language === 'es';
+
+      if (list.length === 0) {
+        elements.dropdownOptionsListContainer.innerHTML = `<div style="padding: 1.5rem; text-align: center; color: var(--text-muted);">${isEs ? 'No hay opciones en esta lista.' : 'No options in this list yet.'}</div>`;
+        return;
+      }
+
+      let html = '';
+      list.forEach((optVal, idx) => {
+        if (state.editingDropdownIdx === idx) {
+          html += `
+            <div class="dropdown-option-row">
+              <input type="text" id="editDropdownInput-${idx}" class="form-input" style="flex: 1; height: 32px; font-size: 0.86rem; padding: 0.25rem 0.6rem;" value="${escapeAttrVal(optVal)}">
+              <div class="dropdown-option-actions">
+                <button type="button" class="btn btn-gold" style="padding: 0.25rem 0.7rem; font-size: 0.78rem; height: 30px;" onclick="saveRenamedDropdownOption(${idx})">${isEs ? 'Guardar' : 'Save'}</button>
+                <button type="button" class="btn btn-secondary" style="padding: 0.25rem 0.7rem; font-size: 0.78rem; height: 30px;" onclick="cancelEditDropdownOption()">${isEs ? 'Cancelar' : 'Cancel'}</button>
+              </div>
+            </div>
+          `;
+        } else {
+          html += `
+            <div class="dropdown-option-row">
+              <span class="dropdown-option-label">${escapeAttrVal(optVal)}</span>
+              <div class="dropdown-option-actions">
+                <button type="button" class="btn btn-secondary" style="padding: 0.25rem 0.65rem; font-size: 0.78rem; height: 30px;" onclick="startEditDropdownOption(${idx})">&#x270f;&#xfe0f; ${isEs ? 'Editar' : 'Edit'}</button>
+                <button type="button" class="btn btn-danger-outline" style="padding: 0.25rem 0.65rem; font-size: 0.78rem; height: 30px;" onclick="removeDropdownOption(${idx})">${isEs ? 'Eliminar' : 'Remove'}</button>
+              </div>
+            </div>
+          `;
+        }
+      });
+      elements.dropdownOptionsListContainer.innerHTML = html;
+      if (state.editingDropdownIdx !== -1) {
+        const inp = document.getElementById(`editDropdownInput-${state.editingDropdownIdx}`);
+        if (inp) { inp.focus(); inp.select(); }
+      }
+    }
+
+    function startEditDropdownOption(idx) {
+      state.editingDropdownIdx = idx;
+      renderDropdownManagerList();
+    }
+
+    function cancelEditDropdownOption() {
+      state.editingDropdownIdx = -1;
+      renderDropdownManagerList();
+    }
+
+    function addDropdownOption() {
+      if (!elements.newDropdownOptionInput) return;
+      const newVal = elements.newDropdownOptionInput.value.trim();
+      if (!newVal) return;
+      const optsObj = getEffectiveDropdownOptions();
+      const list = [...(optsObj[state.dropdownCategory] || [])];
+      if (list.some(v => v.toLowerCase() === newVal.toLowerCase())) {
+        showToast(state.language === 'es' ? 'Esta opción ya existe.' : 'This option already exists.', 'error');
+        return;
+      }
+      list.push(newVal);
+      if (state.dropdownCategory !== 'statuses') {
+        list.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+      }
+      elements.newDropdownOptionInput.value = '';
+      persistDropdownCategory(state.dropdownCategory, list);
+    }
+
+    function saveRenamedDropdownOption(idx) {
+      const inp = document.getElementById(`editDropdownInput-${idx}`);
+      if (!inp) return;
+      const newVal = inp.value.trim();
+      if (!newVal) return;
+      const optsObj = getEffectiveDropdownOptions();
+      const list = [...(optsObj[state.dropdownCategory] || [])];
+      const oldVal = list[idx];
+      if (oldVal === newVal) {
+        cancelEditDropdownOption();
+        return;
+      }
+      list[idx] = newVal;
+      state.editingDropdownIdx = -1;
+      const propagate = elements.propagateDropdownRenameCheck ? elements.propagateDropdownRenameCheck.checked : true;
+      persistDropdownCategory(state.dropdownCategory, list, oldVal, newVal, propagate);
+    }
+
+    function removeDropdownOption(idx) {
+      const optsObj = getEffectiveDropdownOptions();
+      const list = [...(optsObj[state.dropdownCategory] || [])];
+      const removed = list[idx];
+      const msg = state.language === 'es'
+        ? `¿Eliminar "${removed}" de esta lista desplegable?`
+        : `Remove "${removed}" from this dropdown list?`;
+      if (!confirm(msg)) return;
+      list.splice(idx, 1);
+      persistDropdownCategory(state.dropdownCategory, list);
+    }
+
+    function persistDropdownCategory(category, newList, renameFrom = '', renameTo = '', updateExistingItems = false) {
+      const dict = i18n[state.language || 'en'];
+      callAPI('saveDropdownOptions', {
+        adminEmail: state.email,
+        pin: state.pin,
+        category: category,
+        options: newList,
+        renameFrom: renameFrom,
+        renameTo: renameTo,
+        updateExistingItems: updateExistingItems
+      }, (res) => {
+        if (res && res.success !== false) {
+          state.dropdownOptions = res.dropdownOptions || { ...getEffectiveDropdownOptions(), [category]: newList };
+          if (updateExistingItems && renameFrom && renameTo && renameFrom !== renameTo) {
+            const propMap = { types: 'type', locations: 'location', statuses: 'status', sexes: 'sex' };
+            const prop = propMap[category];
+            if (prop) {
+              (state.items || []).forEach(it => {
+                if (it && String(it[prop] || '').trim() === renameFrom) {
+                  it[prop] = renameTo;
+                }
+              });
+            }
+          }
+          renderDropdownManagerList();
+          populateFormDropdowns();
+          populateTypeFilter();
+          renderInventoryCards();
+          const count = res.updatedItemsCount || res.renamedItemsCount || 0;
+          const suffix = count ? ` (${count} items updated)` : '';
+          showToast((dict.toastDropdownSaved || 'Dropdown options updated!') + suffix, 'success');
+        } else {
+          showToast((res && res.error) || 'Failed to save dropdown options', 'error');
+        }
+      }, (err) => {
+        showToast(err.toString(), 'error');
+      });
+    }
+
+    function closeItemForm() {
       const panel = document.getElementById('adminUploadPanel');
       const itemsContainer = document.getElementById('itemsContainer');
       const searchContainer = document.querySelector('.search-container');
@@ -6298,82 +6838,241 @@
       const toolbarLeft = document.querySelector('.dashboard-toolbar .toolbar-left');
       const toolbarRight = document.querySelector('.dashboard-toolbar .toolbar-right');
       const uploadBtn = elements.uploadInventoryBtn;
-      
-      const isVisible = panel.style.display === 'block';
-      
-      if (isVisible) {
-        // Go back to checklist
-        panel.style.display = 'none';
-        itemsContainer.style.display = 'grid';
-        if (searchContainer) searchContainer.style.display = 'flex';
-        if (performerCard) performerCard.style.display = 'flex';
-        if (toolbarLeft) toolbarLeft.style.display = 'flex';
-        if (toolbarRight) toolbarRight.style.display = 'flex';
-        
-        if (uploadBtn) {
-          uploadBtn.classList.remove('active');
-          uploadBtn.style.boxShadow = '';
+
+      state.editingItemRowIndex = null;
+      if (panel) panel.style.display = 'none';
+      if (itemsContainer) itemsContainer.style.display = 'grid';
+      if (searchContainer) searchContainer.style.display = 'flex';
+      if (performerCard) performerCard.style.display = 'flex';
+      if (toolbarLeft) toolbarLeft.style.display = 'flex';
+      if (toolbarRight) toolbarRight.style.display = 'flex';
+      if (uploadBtn) {
+        uploadBtn.classList.remove('active');
+        uploadBtn.style.boxShadow = '';
+      }
+    }
+
+    function openAddItemForm() {
+      const panel = document.getElementById('adminUploadPanel');
+      const itemsContainer = document.getElementById('itemsContainer');
+      const searchContainer = document.querySelector('.search-container');
+      const performerCard = document.querySelector('.performer-card');
+      const toolbarLeft = document.querySelector('.dashboard-toolbar .toolbar-left');
+      const toolbarRight = document.querySelector('.dashboard-toolbar .toolbar-right');
+      const uploadBtn = elements.uploadInventoryBtn;
+      const dict = i18n[state.language || 'en'];
+
+      state.editingItemRowIndex = null;
+      panel.style.display = 'block';
+      itemsContainer.style.display = 'none';
+      if (searchContainer) searchContainer.style.display = 'none';
+      if (performerCard) performerCard.style.display = 'none';
+      if (toolbarLeft) toolbarLeft.style.display = 'none';
+      if (toolbarRight) toolbarRight.style.display = 'none';
+      if (uploadBtn) {
+        uploadBtn.classList.add('active');
+        uploadBtn.style.boxShadow = '0 0 12px var(--accent-gold)';
+      }
+
+      const titleEl = document.getElementById('itemFormTitle');
+      if (titleEl) titleEl.textContent = dict.addItemFormTitle || 'Add New Item';
+      const saveBtn = document.getElementById('formSaveBtn');
+      if (saveBtn) saveBtn.innerHTML = `<span>${dict.btnSaveItem || 'Save Item'}</span>`;
+      const deleteBtn = document.getElementById('formDeleteBtn');
+      if (deleteBtn) deleteBtn.style.display = 'none';
+
+      populateFormDropdowns();
+
+      document.getElementById('formInputId').value = "";
+      document.getElementById('formInputDesc').value = "";
+      document.getElementById('formInputCost').value = "";
+      document.getElementById('formInputType').value = "";
+      document.getElementById('formInputAssigned').value = "";
+      document.getElementById('formInputLocation').value = "";
+      document.getElementById('formInputStatus').value = "-";
+      document.getElementById('formInputSex').value = "";
+      document.getElementById('formInputNotes').value = "";
+      document.getElementById('formInputPicture').value = "";
+      const picUrlInput = document.getElementById('formInputPicUrl');
+      if (picUrlInput) picUrlInput.value = "";
+      document.getElementById('formPicturePreviewContainer').innerHTML = `<span style="font-size: 0.6rem; color: var(--text-muted);">No Pic</span>`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openEditItemForm(rowIndex) {
+      if (!state.isAdmin) return;
+      const item = (state.items || []).find(it => parseInt(it.rowIndex, 10) === parseInt(rowIndex, 10));
+      if (!item) {
+        showToast("Item not found.", "error");
+        return;
+      }
+
+      const panel = document.getElementById('adminUploadPanel');
+      const itemsContainer = document.getElementById('itemsContainer');
+      const searchContainer = document.querySelector('.search-container');
+      const performerCard = document.querySelector('.performer-card');
+      const toolbarLeft = document.querySelector('.dashboard-toolbar .toolbar-left');
+      const toolbarRight = document.querySelector('.dashboard-toolbar .toolbar-right');
+      const uploadBtn = elements.uploadInventoryBtn;
+      const dict = i18n[state.language || 'en'];
+
+      state.editingItemRowIndex = item.rowIndex;
+      panel.style.display = 'block';
+      itemsContainer.style.display = 'none';
+      if (searchContainer) searchContainer.style.display = 'none';
+      if (performerCard) performerCard.style.display = 'none';
+      if (toolbarLeft) toolbarLeft.style.display = 'none';
+      if (toolbarRight) toolbarRight.style.display = 'none';
+      if (uploadBtn) {
+        uploadBtn.classList.remove('active');
+        uploadBtn.style.boxShadow = '';
+      }
+
+      const titleEl = document.getElementById('itemFormTitle');
+      if (titleEl) titleEl.textContent = `${dict.editItemFormTitle || 'Edit Item'} #${item.id || item.rowIndex}`;
+      const saveBtn = document.getElementById('formSaveBtn');
+      if (saveBtn) saveBtn.innerHTML = `<span>${dict.btnSaveChanges || 'Save Changes'}</span>`;
+      const deleteBtn = document.getElementById('formDeleteBtn');
+      if (deleteBtn) {
+        deleteBtn.style.display = 'inline-flex';
+        const span = deleteBtn.querySelector('span');
+        if (span) span.textContent = dict.btnDeleteItem || 'Delete Item';
+      }
+
+      populateFormDropdowns();
+
+      const ensureSelectValue = (selId, val) => {
+        const sel = document.getElementById(selId);
+        if (!sel) return;
+        const cleanVal = val !== undefined && val !== null ? String(val).trim() : '';
+        if (cleanVal && !Array.from(sel.options).some(o => o.value === cleanVal)) {
+          const opt = document.createElement('option');
+          opt.value = cleanVal;
+          opt.textContent = cleanVal;
+          sel.appendChild(opt);
         }
+        sel.value = cleanVal;
+      };
+
+      document.getElementById('formInputId').value = item.id && item.id !== 'N/A' ? item.id : '';
+      document.getElementById('formInputDesc').value = item.description || '';
+      document.getElementById('formInputCost').value = item.cost && item.cost !== 'N/A' ? item.cost : '';
+      ensureSelectValue('formInputType', item.type && item.type !== '-' ? item.type : '');
+      ensureSelectValue('formInputAssigned', isItemAssigned(item.assigned) ? item.assigned.trim().toLowerCase() : '');
+      ensureSelectValue('formInputLocation', item.location && item.location !== 'N/A' ? item.location : '');
+      ensureSelectValue('formInputStatus', item.status || '-');
+      ensureSelectValue('formInputSex', item.sex || '');
+      document.getElementById('formInputNotes').value = item.notes || '';
+      document.getElementById('formInputPicture').value = '';
+      const picUrlInput = document.getElementById('formInputPicUrl');
+      if (picUrlInput) picUrlInput.value = item.picUrl || '';
+
+      const previewContainer = document.getElementById('formPicturePreviewContainer');
+      if (item.picUrl) {
+        const previewSrc = convertDropboxUrl(item.picUrl);
+        previewContainer.innerHTML = `<img src="${previewSrc}" style="width:100%; height:100%; object-fit:cover;">`;
       } else {
-        // Show form
-        panel.style.display = 'block';
-        itemsContainer.style.display = 'none';
-        if (searchContainer) searchContainer.style.display = 'none';
-        if (performerCard) performerCard.style.display = 'none';
-        if (toolbarLeft) toolbarLeft.style.display = 'none';
-        if (toolbarRight) toolbarRight.style.display = 'none';
-        
-        if (uploadBtn) {
-          uploadBtn.classList.add('active');
-          uploadBtn.style.boxShadow = '0 0 12px var(--accent-gold)';
-        }
-        
-        populateFormDropdowns();
-        
-        // Reset inputs
-        document.getElementById('formInputId').value = "";
-        document.getElementById('formInputDesc').value = "";
-        document.getElementById('formInputCost').value = "";
-        document.getElementById('formInputType').selectedIndex = 0;
-        document.getElementById('formInputAssigned').value = "";
-        document.getElementById('formInputLocation').value = "";
-        document.getElementById('formInputStatus').value = "-";
-        document.getElementById('formInputSex').selectedIndex = 0;
-        document.getElementById('formInputNotes').value = "";
-        document.getElementById('formInputPicture').value = "";
-        document.getElementById('formPicturePreviewContainer').innerHTML = `<span style="font-size: 0.6rem; color: var(--text-muted);">No Pic</span>`;
+        previewContainer.innerHTML = `<span style="font-size: 0.6rem; color: var(--text-muted);">No Pic</span>`;
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleUploadForm() {
+      const panel = document.getElementById('adminUploadPanel');
+      if (panel && panel.style.display === 'block') {
+        closeItemForm();
+      } else {
+        openAddItemForm();
       }
     }
 
     function populateFormDropdowns() {
+      const opts = getEffectiveDropdownOptions();
       const typeSelect = document.getElementById('formInputType');
+      const locationSelect = document.getElementById('formInputLocation');
+      const statusSelect = document.getElementById('formInputStatus');
+      const sexSelect = document.getElementById('formInputSex');
       const performerSelect = document.getElementById('formInputAssigned');
-      
+
       if (typeSelect) {
-        let uniqueTypes = [...new Set(state.items.map(item => item.type).filter(Boolean))];
-        uniqueTypes = uniqueTypes.map(t => t.trim()).filter(t => t && t !== "-");
-        
-        if (uniqueTypes.indexOf("General") === -1) {
-          uniqueTypes.push("General");
-        }
-        uniqueTypes.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
-        
+        const prev = typeSelect.value;
         let html = `<option value="">— (Unassigned)</option>`;
-        html += uniqueTypes.map(t => `<option value="${t}">${t}</option>`).join('');
+        html += opts.types.map(t => `<option value="${escapeAttrVal(t)}">${escapeAttrVal(t)}</option>`).join('');
         typeSelect.innerHTML = html;
+        if (prev) typeSelect.value = prev;
       }
-      
+
+      if (locationSelect) {
+        const prev = locationSelect.value;
+        let html = `<option value="">— (Unassigned)</option>`;
+        html += opts.locations.map(l => `<option value="${escapeAttrVal(l)}">${escapeAttrVal(l)}</option>`).join('');
+        locationSelect.innerHTML = html;
+        if (prev) locationSelect.value = prev;
+      }
+
+      if (statusSelect) {
+        const prev = statusSelect.value;
+        let html = `<option value="-">— (Not Set)</option>`;
+        html += opts.statuses.map(s => `<option value="${escapeAttrVal(s)}">${escapeAttrVal(s)}</option>`).join('');
+        statusSelect.innerHTML = html;
+        if (prev) statusSelect.value = prev;
+      }
+
+      if (sexSelect) {
+        const prev = sexSelect.value;
+        let html = `<option value="">— (Not Set)</option>`;
+        html += opts.sexes.map(s => `<option value="${escapeAttrVal(s)}">${escapeAttrVal(s)}</option>`).join('');
+        sexSelect.innerHTML = html;
+        if (prev) sexSelect.value = prev;
+      }
+
       if (performerSelect) {
+        const prev = performerSelect.value;
         let html = `<option value="">— (Unassigned)</option>`;
         const sortedPerformers = [...(state.performers || [])];
         sortedPerformers.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
         sortedPerformers.forEach(perf => {
           if (perf && perf.email) {
-            html += `<option value="${perf.email.toLowerCase()}">${perf.name || 'Unknown'} (${perf.email})</option>`;
+            const em = perf.email.toLowerCase();
+            html += `<option value="${escapeAttrVal(em)}">${escapeAttrVal(perf.name || 'Unknown')} (${escapeAttrVal(em)})</option>`;
           }
         });
         performerSelect.innerHTML = html;
+        if (prev) performerSelect.value = prev;
       }
+    }
+
+    function deleteCurrentEditingItem() {
+      if (!state.isAdmin || state.editingItemRowIndex === null) return;
+      const dict = i18n[state.language || 'en'];
+      const rowIndex = state.editingItemRowIndex;
+      const item = (state.items || []).find(it => parseInt(it.rowIndex, 10) === parseInt(rowIndex, 10));
+      if (!confirm(dict.confirmDeleteItem || "Are you sure you want to permanently delete this inventory item?")) return;
+
+      const deleteBtn = document.getElementById('formDeleteBtn');
+      if (deleteBtn) deleteBtn.disabled = true;
+
+      callAPI('deleteItem', {
+        adminEmail: state.email,
+        pin: state.pin,
+        rowIndex: rowIndex,
+        expectedId: item ? item.id : ''
+      }, (res) => {
+        if (deleteBtn) deleteBtn.disabled = false;
+        if (res && res.success !== false) {
+          state.items = (state.items || []).filter(it => parseInt(it.rowIndex, 10) !== parseInt(rowIndex, 10));
+          showToast(dict.toastItemDeleted || "Item deleted successfully!", "success");
+          closeItemForm();
+          populateTypeFilter();
+          updateStats();
+          renderInventoryCards();
+        } else {
+          showToast((res && res.error) || "Failed to delete item", "error");
+        }
+      }, (err) => {
+        if (deleteBtn) deleteBtn.disabled = false;
+        showToast(err.toString(), "error");
+      });
     }
 
     function saveManualItem() {
@@ -6392,9 +7091,13 @@
       const status = document.getElementById('formInputStatus').value;
       const sex = document.getElementById('formInputSex').value;
       const notes = document.getElementById('formInputNotes').value.trim();
+      const picUrlInput = document.getElementById('formInputPicUrl');
+      const picUrl = picUrlInput ? picUrlInput.value.trim() : '';
       
       const fileInput = document.getElementById('formInputPicture');
       const pictureFile = fileInput.files[0];
+      const isEditing = state.editingItemRowIndex !== null && state.editingItemRowIndex !== undefined;
+      const existingItem = isEditing ? (state.items || []).find(it => parseInt(it.rowIndex, 10) === parseInt(state.editingItemRowIndex, 10)) : null;
       
       const payloadItem = {
         id: id,
@@ -6406,33 +7109,74 @@
         status: status,
         sex: sex,
         notes: notes,
-        alwaysAppend: true
+        picUrl: picUrl,
+        alwaysAppend: !isEditing
       };
+      if (isEditing) {
+        payloadItem.rowIndex = state.editingItemRowIndex;
+        payloadItem.originalId = existingItem ? existingItem.id : '';
+      }
       
       const saveBtn = document.getElementById('formSaveBtn');
       const cancelBtn = document.getElementById('formCancelBtn');
+      const defaultSaveLabel = isEditing ? (dict.btnSaveChanges || 'Save Changes') : (dict.btnSaveItem || 'Save Item');
       
       const submitPayload = (itemObj) => {
         saveBtn.disabled = true;
         cancelBtn.disabled = true;
         saveBtn.innerHTML = `<span class="spinner" style="display:inline-block; vertical-align:middle; margin-right:5px;"></span> ${state.language === 'es' ? "Guardando..." : "Saving..."}`;
+
+        if (isEditing) {
+          callAPI('editItem', {
+            adminEmail: state.email,
+            pin: state.pin,
+            rowIndex: itemObj.rowIndex,
+            item: itemObj
+          }, (res) => {
+            saveBtn.disabled = false;
+            cancelBtn.disabled = false;
+            saveBtn.innerHTML = `<span>${defaultSaveLabel}</span>`;
+            if (res && res.success !== false) {
+              const updated = res.item || itemObj;
+              const idx = (state.items || []).findIndex(it => parseInt(it.rowIndex, 10) === parseInt(itemObj.rowIndex, 10));
+              if (idx !== -1) {
+                state.items[idx] = { ...state.items[idx], ...updated };
+              }
+              showToast(dict.toastSaveSuccess, "success");
+              closeItemForm();
+              populateTypeFilter();
+              updateStats();
+              renderInventoryCards();
+            } else {
+              showToast(dict.toastSaveError + ((res && res.error) || ""), "error");
+            }
+          }, (err) => {
+            saveBtn.disabled = false;
+            cancelBtn.disabled = false;
+            saveBtn.innerHTML = `<span>${defaultSaveLabel}</span>`;
+            showToast(dict.toastSaveError + err.toString(), "error");
+          });
+          return;
+        }
         
         callAPI('uploadInventory', {
           adminEmail: state.email,
+          pin: state.pin,
           items: [itemObj]
         }, (res) => {
           saveBtn.disabled = false;
           cancelBtn.disabled = false;
-          saveBtn.innerHTML = `<span>${dict.btnSaveItem}</span>`;
+          saveBtn.innerHTML = `<span>${defaultSaveLabel}</span>`;
           
           if (res.success) {
             showToast(dict.toastSaveSuccess, "success");
-            toggleUploadForm();
+            closeItemForm();
             
             showToast(state.language === 'es' ? "Actualizando inventario..." : "Refreshing inventory...", "info");
             callAPI('getInitialData', { email: state.email }, (initRes) => {
               state.items = initRes.items || [];
               state.performers = initRes.performersList || [];
+              if (initRes.dropdownOptions) state.dropdownOptions = initRes.dropdownOptions;
               populateTypeFilter();
               renderDashboard();
             }, (err) => {
@@ -6444,7 +7188,7 @@
         }, (err) => {
           saveBtn.disabled = false;
           cancelBtn.disabled = false;
-          saveBtn.innerHTML = `<span>${dict.btnSaveItem}</span>`;
+          saveBtn.innerHTML = `<span>${defaultSaveLabel}</span>`;
           showToast(dict.toastSaveError + err.toString(), "error");
         });
       };
@@ -6574,6 +7318,7 @@
               <div class="item-title-row">
                 <h3 class="item-title" style="margin-bottom: 0;">${item.picUrl ? `<a href="${item.picUrl}" target="_blank" rel="noopener noreferrer">${item.description}</a>` : item.description}</h3>
                 <span class="meta-badge badge-location">${dict.locationLabel || 'Location:'} ${item.location || 'N/A'}</span>
+                ${state.isAdmin ? `<button type="button" class="btn-edit-item" onclick="event.stopPropagation(); openEditItemForm(${item.rowIndex});" title="${dict.editItemFormTitle || 'Edit Item'}">&#x270f;&#xfe0f; ${dict.editItemBtn || 'Edit'}</button>` : ''}
               </div>
               <div class="item-meta-badges">
                 <span class="meta-badge">ID: ${item.id || 'N/A'}</span>
@@ -6623,6 +7368,14 @@
                   <option value="I cannot read the label ID." ${item.status === 'I cannot read the label ID.' ? 'selected' : ''}>${dict.statusUnread}</option>
                   <option value="Yes I have one with a diferent number. See &quot;PERFORMER NOTES&quot; NOTES" ${item.status === 'Yes I have one with a diferent number. See "PERFORMER NOTES" NOTES' ? 'selected' : ''}>${dict.statusDifferentNumber}</option>
                   <option value="Yes, I have the item with a different number. (See Performer Notes)" ${item.status === 'Yes, I have the item with a different number. (See Performer Notes)' ? 'selected' : ''}>${dict.statusDifferentNumberNew}</option>
+                  ${(() => {
+                    const builtin = new Set(['-', 'Yes. I got it', 'I returned it', 'I never received it.', 'I lost it and need to replace it', 'I loaned it to another performer (See Notes)', 'I damaged it and need to replace it', 'I cannot read the label ID.', 'Yes I have one with a diferent number. See "PERFORMER NOTES" NOTES', 'Yes, I have the item with a different number. (See Performer Notes)']);
+                    const customList = (getEffectiveDropdownOptions().statuses || []).filter(s => !builtin.has(s));
+                    if (item.status && !builtin.has(item.status) && !customList.includes(item.status)) {
+                      customList.push(item.status);
+                    }
+                    return customList.map(s => `<option value="${escapeAttrVal(s)}" ${item.status === s ? 'selected' : ''}>${escapeAttrVal(s)}</option>`).join('');
+                  })()}
                 </select>
               </div>
             </div>
