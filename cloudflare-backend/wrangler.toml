@@ -1,6 +1,12 @@
 name = "tradicion-inventory-api"
 main = "src/index.js"
-compatibility_date = "2024-12-01"
+compatibility_date = "2026-04-01"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
 
 [vars]
 DIGEST_RECIPIENTS = "rodriguez2113@gmail.com,darienl140@gmail.com"
@@ -10,11 +16,13 @@ PORTAL_URL = "https://salsarichmond.github.io/05-InventorySGR/ai_studio_standalo
 [[d1_databases]]
 binding = "DB"
 database_name = "tradicion-inventory-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "53b9e517-d045-48d7-ad37-14eb94632d09"
 
-[[r2_buckets]]
-binding = "IMAGES_BUCKET"
-bucket_name = "tradicion-inventory-pics"
+# Optional: Uncomment after enabling R2 in Cloudflare Dashboard (`wrangler r2 bucket create tradicion-inventory-pics`).
+# Until then, uploaded photos are automatically persisted in D1 (`uploaded_images`) and served at /images/...
+# [[r2_buckets]]
+# binding = "IMAGES_BUCKET"
+# bucket_name = "tradicion-inventory-pics"
 
 [triggers]
 # Runs once daily at 01:00 UTC (8:00 PM EST / 9:00 PM EDT)

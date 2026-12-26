@@ -342,23 +342,39 @@ async function savePictureToR2(env, base64Data, fileName, workerOrigin) {
   const metaMatch = parts[0].match(/^data:([^;]+);base64$/i);
   const contentType = metaMatch ? metaMatch[1] : "image/jpeg";
 
-  if (!env.IMAGES_BUCKET) {
-    // Graceful fallback if R2 bucket is not yet bound
-    return base64Data;
-  }
-
-  const binaryStr = atob(parts[1]);
-  const bytes = new Uint8Array(binaryStr.length);
-  for (let i = 0; i < binaryStr.length; i++) {
-    bytes[i] = binaryStr.charCodeAt(i);
-  }
-
   const safeName = String(fileName || "item.jpg").replace(/[^a-zA-Z0-9._-]/g, "_");
   const key = `items/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
 
-  await env.IMAGES_BUCKET.put(key, bytes.buffer, {
-    httpMetadata: { contentType }
-  });
+  if (env.IMAGES_BUCKET) {
+    const binaryStr = atob(parts[1]);
+    const bytes = new Uint8Array(binaryStr.length);
+    for (let i = 0; i < binaryStr.length; i++) {
+      bytes[i] = binaryStr.charCodeAt(i);
+    }
+    await env.IMAGES_BUCKET.put(key, bytes.buffer, {
+      httpMetadata: { contentType }
+    });
+    return `${workerOrigin.replace(/\/$/, "")}/images/${key}`;
+  }
+
+  // Fallback when R2 is not yet enabled on the Cloudflare account: persist in D1 uploaded_images table
+  await env.DB
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS uploaded_images (
+        image_key TEXT PRIMARY KEY,
+        content_type TEXT NOT NULL DEFAULT 'image/jpeg',
+        data_base64 TEXT NOT NULL,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      )`
+    )
+    .run();
+  await env.DB
+    .prepare(
+      `INSERT OR REPLACE INTO uploaded_images (image_key, content_type, data_base64, created_at)
+       VALUES (?, ?, ?, CURRENT_TIMESTAMP)`
+    )
+    .bind(key, contentType, parts[1])
+    .run();
 
   return `${workerOrigin.replace(/\/$/, "")}/images/${key}`;
 }
@@ -540,20 +556,37 @@ export default {
         });
       }
 
-      // 2. Serve R2 Uploaded Images
+      // 2. Serve Uploaded Images (R2 first, D1 uploaded_images fallback)
       if (request.method === "GET" && url.pathname.startsWith("/images/")) {
-        if (!env.IMAGES_BUCKET) {
-          return new Response("R2 bucket not configured", { status: 404, headers: CORS_HEADERS });
-        }
         const key = decodeURIComponent(url.pathname.slice("/images/".length));
-        const obj = await env.IMAGES_BUCKET.get(key);
-        if (!obj) {
+        if (env.IMAGES_BUCKET) {
+          const obj = await env.IMAGES_BUCKET.get(key);
+          if (obj) {
+            const headers = new Headers(CORS_HEADERS);
+            obj.writeHttpMetadata(headers);
+            headers.set("Cache-Control", "public, max-age=31536000, immutable");
+            return new Response(obj.body, { headers });
+          }
+        }
+        const imgRow = await env.DB
+          .prepare("SELECT content_type, data_base64 FROM uploaded_images WHERE image_key = ?")
+          .bind(key)
+          .first();
+        if (!imgRow || !imgRow.data_base64) {
           return new Response("Image not found", { status: 404, headers: CORS_HEADERS });
         }
-        const headers = new Headers(CORS_HEADERS);
-        obj.writeHttpMetadata(headers);
-        headers.set("Cache-Control", "public, max-age=31536000, immutable");
-        return new Response(obj.body, { headers });
+        const binaryStr = atob(imgRow.data_base64);
+        const bytes = new Uint8Array(binaryStr.length);
+        for (let i = 0; i < binaryStr.length; i++) {
+          bytes[i] = binaryStr.charCodeAt(i);
+        }
+        return new Response(bytes, {
+          headers: {
+            ...CORS_HEADERS,
+            "Content-Type": imgRow.content_type || "image/jpeg",
+            "Cache-Control": "public, max-age=31536000, immutable"
+          }
+        });
       }
 
       // 3. GET REST API Actions

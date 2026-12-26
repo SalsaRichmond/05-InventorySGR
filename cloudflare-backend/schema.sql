@@ -52,3 +52,10 @@ CREATE TABLE IF NOT EXISTS app_settings (
   setting_value TEXT NOT NULL,
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS uploaded_images (
+  image_key TEXT PRIMARY KEY,
+  content_type TEXT NOT NULL DEFAULT 'image/jpeg',
+  data_base64 TEXT NOT NULL,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
